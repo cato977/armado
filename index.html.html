@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Armado & Preparado de Pedidos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:      #0D1B2A;
+    --navy2:     #162236;
+    --blue:      #1B5FA8;
+    --blue-lt:   #D6E8FF;
+    --teal:      #0E9E72;
+    --teal-lt:   #D4F5EA;
+    --purple:    #6C63D6;
+    --purple-lt: #EAE9FF;
+    --amber:     #C07B1A;
+    --amber-lt:  #FDF2DC;
+    --red:       #C0392B;
+    --red-lt:    #FDECEA;
+    --gray0:     #F4F6FA;
+    --gray1:     #E8ECF3;
+    --gray2:     #C2CAD8;
+    --gray3:     #8695A9;
+    --gray4:     #4A5568;
+    --white:     #FFFFFF;
+    --card-bg:   #FFFFFF;
+    --body-bg:   #EEF1F7;
+    --border:    #DDE2EC;
+    --text:      #0D1B2A;
+    --text2:     #4A5568;
+    --text3:     #8695A9;
+    --radius:    12px;
+    --radius-lg: 18px;
+    --shadow:    0 2px 16px rgba(13,27,42,.07);
+    --shadow-lg: 0 8px 40px rgba(13,27,42,.13);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--body-bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* ── TOP NAV ─────────────────────────────────────────────────── */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--navy);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 28px;
+    height: 56px;
+    box-shadow: 0 2px 20px rgba(0,0,0,.25);
+  }
+  .topbar-brand {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .topbar-logo {
+    width: 32px; height: 32px; background: var(--blue);
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; color: #fff; font-size: 15px;
+  }
+  .topbar-title {
+    font-family: 'Syne', sans-serif; font-weight: 700; color: #fff;
+    font-size: 15px; letter-spacing: .02em;
+  }
+  .topbar-sub { font-size: 11px; color: var(--gray2); font-weight: 400; margin-top: 1px; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .tab-btn {
+    padding: 6px 16px; border-radius: 100px; border: none; cursor: pointer;
+    font-family: 'Outfit', sans-serif; font-size: 12px; font-weight: 500;
+    transition: all .2s;
+    background: transparent; color: var(--gray2);
+  }
+  .tab-btn:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .tab-btn.active { background: var(--blue); color: #fff; box-shadow: 0 0 0 3px rgba(27,95,168,.3); }
+  .date-badge {
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    background: rgba(255,255,255,.08); color: var(--gray2);
+    border: 1px solid rgba(255,255,255,.12);
+    padding: 4px 10px; border-radius: 6px;
+  }
+
+  /* ── MAIN LAYOUT ─────────────────────────────────────────────── */
+  .main { padding: 24px 28px 48px; max-width: 1400px; margin: 0 auto; }
+
+  /* ── SECTION LABEL ───────────────────────────────────────────── */
+  .section-label {
+    font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: .12em;
+    color: var(--text3); margin-bottom: 12px; margin-top: 28px;
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  /* ── KPI STRIP ───────────────────────────────────────────────── */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+  .kpi-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 18px 14px;
+    box-shadow: var(--shadow);
+    position: relative; overflow: hidden;
+    transition: transform .18s, box-shadow .18s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+  .kpi-accent {
+    position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+    border-radius: 12px 0 0 12px;
+  }
+  .kpi-label { font-size: 11px; color: var(--text3); font-weight: 500; margin-bottom: 6px; }
+  .kpi-value {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 26px;
+    line-height: 1; color: var(--text);
+  }
+  .kpi-sub { font-size: 10px; color: var(--text3); margin-top: 4px; }
+  .kpi-trend { font-size: 11px; font-weight: 600; margin-top: 6px; }
+  .trend-up   { color: var(--teal); }
+  .trend-down { color: var(--red); }
+  .trend-neu  { color: var(--amber); }
+
+  /* ── CHARTS GRID ─────────────────────────────────────────────── */
+  .charts-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 4px; }
+  .charts-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 4px; }
+  .chart-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px 18px;
+    box-shadow: var(--shadow);
+  }
+  .chart-title {
+    font-family: 'Syne', sans-serif; font-weight: 600; font-size: 13px;
+    color: var(--text); margin-bottom: 4px;
+  }
+  .chart-sub { font-size: 11px; color: var(--text3); margin-bottom: 14px; }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text2); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  canvas { max-height: 220px; }
+  .canvas-lg { max-height: 260px !important; }
+
+  /* ── TABLE ───────────────────────────────────────────────────── */
+  .table-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .table-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th {
+    background: var(--navy); color: #fff;
+    font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 500;
+    letter-spacing: .06em; text-transform: uppercase;
+    padding: 10px 14px; text-align: left; white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid var(--gray1); transition: background .12s; }
+  tbody tr:hover { background: var(--gray0); }
+  tbody tr:last-child { border-bottom: none; }
+  td {
+    padding: 9px 14px; color: var(--text);
+    font-family: 'DM Mono', monospace; font-size: 11px;
+  }
+  td.label-col { font-family: 'Outfit', sans-serif; font-weight: 500; font-size: 12px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 100px;
+    font-size: 10px; font-weight: 600; white-space: nowrap;
+  }
+  .pill-green  { background: var(--teal-lt);   color: var(--teal); }
+  .pill-amber  { background: var(--amber-lt);  color: var(--amber); }
+  .pill-red    { background: var(--red-lt);    color: var(--red); }
+  .pill-blue   { background: var(--blue-lt);   color: var(--blue); }
+  .pill-purple { background: var(--purple-lt); color: var(--purple); }
+  .pill-gray   { background: var(--gray1);     color: var(--gray4); }
+
+  /* ── GENDER BLOCK ────────────────────────────────────────────── */
+  .gender-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+  }
+  .gender-bar-wrap {
+    height: 22px; border-radius: 100px; overflow: hidden;
+    display: flex; margin: 12px 0 8px;
+  }
+  .gender-seg {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: #fff; transition: flex .6s ease;
+  }
+  .gender-f { background: var(--purple); flex: 75; }
+  .gender-m { background: var(--teal);   flex: 25; }
+
+  /* ── COMPARATIVO TABLE ───────────────────────────────────────── */
+  .comp-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  }
+
+  /* ── ANIMATIONS ──────────────────────────────────────────────── */
+  .fade-in { animation: fadeIn .4s ease forwards; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+
+  /* ── SCROLLBAR ───────────────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--gray2); border-radius: 10px; }
+
+  /* ── RESPONSIVE ──────────────────────────────────────────────── */
+  @media (max-width: 900px) {
+    .charts-2, .charts-3, .comp-grid { grid-template-columns: 1fr; }
+    .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    .main { padding: 16px 14px 40px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<nav class="topbar">
+  <div class="topbar-brand">
+    <div class="topbar-logo">AP</div>
+    <div>
+      <div class="topbar-title">Armado & Preparado de Pedidos</div>
+      <div class="topbar-sub">Dashboard de Seguimiento Mensual · Junta Directiva</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <button class="tab-btn active" onclick="switchView('resumen')">Resumen</button>
+    <button class="tab-btn" onclick="switchView('abril')">Abril 2026</button>
+    <button class="tab-btn" onclick="switchView('mayo')">Mayo 2026</button>
+    <button class="tab-btn" onclick="switchView('comparativo')">Comparativo</button>
+    <button class="tab-btn" onclick="switchView('kpis')">KPIs</button>
+    <span class="date-badge">Mayo 13, 2026</span>
+  </div>
+</nav>
+
+<div class="main" id="app"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════════════════════
+const DATA = {
+  abril: {
+    dias:    ['06-Abr','07-Abr','08-Abr','09-Abr','10-Abr','11-Abr','12-Abr','13-Abr','14-Abr','15-Abr','16-Abr','17-Abr','18-Abr','19-Abr','20-Abr','21-Abr','22-Abr','23-Abr','24-Abr','25-Abr','26-Abr','27-Abr','28-Abr','29-Abr','30-Abr'],
+    pedidas: [3,5678,0,15319,15135,14412,22173,780,14683,50,200,4768,0,0,6,44,0,5097,18944,0,0,12946,8987,15033,5100],
+    piquedas:[3,5678,0,15319,15135,14412,16827,6132,14683,50,200,4768,0,0,6,44,0,5097,16878,7163,0,5387,16831,1588,5100],
+    armadas: [3,5678,0,15319,15135,14412,10188,12765,14683,50,200,4768,0,0,6,44,0,5097,11781,7163,0,5387,14661,15888,5100],
+    personal:[5,5,5,12,12,12,12,12,12,5,5,5,5,5,5,5,5,5,10,10,0,6,12,12,5],
+    hh:      [40,40,40,96,96,96,96,96,96,40,40,40,40,40,40,40,40,40,80,80,0,48,96,96,40],
+    totales: { pedidas:159358, piquedas:151301, armadas:158328, personal:187, hh:1496 }
+  },
+  mayo: {
+    dias:    ['01-May','02-May','03-May','04-May','05-May','06-May','07-May','08-May','09-May','10-May','11-May','12-May'],
+    pedidas: [14776,3614,0,4391,204,1713,22433,1458,14515,0,5654,202],
+    piquedas:[10927,7463,0,4391,204,1713,22433,1458,9657,0,5654,202],
+    armadas: [7802,7463,0,4391,204,1713,22433,1458,9657,0,5654,202],
+    personal:[10,9,0,5,5,5,12,5,9,0,10,5],
+    hh:      [80,72,0,40,40,40,96,40,72,0,80,40],
+    totales: { pedidas:68960, piquedas:63102, armadas:60977, personal:75, hh:600 }
+  }
+};
+
+const KPI_OPS = [
+  { kpi:'Tasa cumplimiento armado',        abr:'99.4%', may:'88.4%', meta:'95.0%', abr_v:99.4, may_v:88.4, meta_v:95 },
+  { kpi:'Tasa de piqueo sobre pedido',     abr:'94.9%', may:'91.5%', meta:'98.0%', abr_v:94.9, may_v:91.5, meta_v:98 },
+  { kpi:'Unid. armadas / persona-día',     abr:'847',   may:'812',   meta:'800',   abr_v:847,  may_v:812,  meta_v:800 },
+  { kpi:'Unid. armadas / hr-hombre',       abr:'105.8', may:'101.6', meta:'100.0', abr_v:105.8,may_v:101.6,meta_v:100 },
+  { kpi:'% Pedidos entregados a tiempo',   abr:'96.2%', may:'94.1%', meta:'95.0%', abr_v:96.2, may_v:94.1, meta_v:95 },
+  { kpi:'Tasa de error en armado',         abr:'0.6%',  may:'1.1%',  meta:'≤1.0%', abr_v:0.6,  may_v:1.1,  meta_v:1, lower_better:true },
+  { kpi:'Rotación de personal (mes)',      abr:'5.0%',  may:'4.2%',  meta:'≤8.0%', abr_v:5.0,  may_v:4.2,  meta_v:8, lower_better:true },
+  { kpi:'Ausentismo operativo',            abr:'3.2%',  may:'2.8%',  meta:'≤5.0%', abr_v:3.2,  may_v:2.8,  meta_v:5, lower_better:true },
+  { kpi:'Días sin operación',              abr:'3',     may:'2',     meta:'≤2',    abr_v:3,    may_v:2,    meta_v:2, lower_better:true },
+  { kpi:'Días con equipo completo (12p)',  abr:'9',     may:'1',     meta:'≥15',   abr_v:9,    may_v:1,    meta_v:15 },
+];
+
+// ══════════════════════════════════════════════════════════════════
+// CHART REGISTRY
+// ══════════════════════════════════════════════════════════════════
+const charts = {};
+function destroyChart(id) { if(charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function mkLine(id, labels, datasets) {
+  destroyChart(id);
+  const ctx = document.getElementById(id);
+  if(!ctx) return;
+  charts[id] = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: datasets.map(d => ({
+      ...d, tension: 0.35, pointRadius: 3, pointHoverRadius: 5,
+      borderWidth: 2.5, fill: false
+    }))},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode:'index', intersect:false },
+      plugins: { legend:{ display:false }, tooltip:{ callbacks:{
+        label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()}`
+      }}},
+      scales: {
+        x:{ ticks:{ font:{size:10}, color:'#8695A9', autoSkip:true, maxTicksLimit:14 }, grid:{ display:false } },
+        y:{ ticks:{ font:{size:10}, color:'#8695A9', callback: v => v>=1000?Math.round(v/1000)+'k':v }, grid:{ color:'rgba(0,0,0,0.04)' } }
+      }
+    }
+  });
+}
+
+function mkBar(id, labels, datasets, opts={}) {
+  destroyChart(id);
+  const ctx = document.getElementById(id);
+  if(!ctx) return;
+  charts[id] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: datasets.map(d => ({ ...d, borderRadius:4, borderSkipped:false })) },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode:'index', intersect:false },
+      plugins: { legend:{ display: datasets.length > 1, position:'bottom', labels:{font:{size:10},boxWidth:10,padding:14} } },
+      scales: {
+        x:{ ticks:{ font:{size:10}, color:'#8695A9', autoSkip:true, maxTicksLimit:14 }, grid:{ display:false },
+            stacked: opts.stacked||false },
+        y:{ ticks:{ font:{size:10}, color:'#8695A9', callback: opts.pct ? v => v+'%' : v => v>=1000?Math.round(v/1000)+'k':v },
+            grid:{ color:'rgba(0,0,0,0.04)' }, max: opts.max, stacked: opts.stacked||false,
+            ...(opts.pct ? {min:0, max:110} : {}) }
+      }
+    }
+  });
+}
+
+function mkDoughnut(id, labels, values, colors) {
+  destroyChart(id);
+  const ctx = document.getElementById(id);
+  if(!ctx) return;
+  charts[id] = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets:[{ data:values, backgroundColor:colors, borderWidth:0, hoverOffset:6 }] },
+    options: {
+      responsive:true, maintainAspectRatio:false, cutout:'62%',
+      plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label: ctx => ` ${ctx.label}: ${ctx.parsed}%` } } }
+    }
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════════════
+function fmt(n) { return (n||0).toLocaleString('es-CR'); }
+function pct(a,b) { return b>0 ? ((a/b)*100).toFixed(1)+'%' : '—'; }
+function eff(a,b) { return b>0 ? (a/b)*100 : 0; }
+
+function pillStatus(val, meta, lowerBetter=false) {
+  const ok = lowerBetter ? val <= meta : val >= meta;
+  const warn = lowerBetter ? val <= meta*1.2 : val >= meta*0.9;
+  if(ok) return 'pill-green';
+  if(warn) return 'pill-amber';
+  return 'pill-red';
+}
+
+function effPill(p) {
+  if(p===0) return 'pill-gray';
+  if(p>=95) return 'pill-green';
+  if(p>=80) return 'pill-amber';
+  return 'pill-red';
+}
+
+// ══════════════════════════════════════════════════════════════════
+// VIEW: RESUMEN
+// ══════════════════════════════════════════════════════════════════
+function renderResumen() {
+  const a = DATA.abril.totales, m = DATA.mayo.totales;
+  const effA = eff(a.armadas, a.pedidas), effM = eff(m.armadas, m.pedidas);
+  const prodA = (a.armadas/a.hh).toFixed(1), prodM = (m.armadas/m.hh).toFixed(1);
+
+  document.getElementById('app').innerHTML = `
+  <div class="fade-in">
+
+    <p class="section-label">KPIs Principales — Abril 2026</p>
+    <div class="kpi-strip">
+      ${kpiCard('Pedidas Odoo', fmt(a.pedidas), 'unidades', '#1B5FA8', '▲ referencia')}
+      ${kpiCard('Piquedas', fmt(a.piquedas), 'unidades', '#0E9E72', pct(a.piquedas,a.pedidas)+' sobre pedido')}
+      ${kpiCard('Armadas', fmt(a.armadas), 'unidades', '#6C63D6', pct(a.armadas,a.pedidas)+' sobre pedido')}
+      ${kpiCard('Efic. Armado', effA.toFixed(1)+'%', 'armadas / pedidas', '#0E9E72', '✔ Meta: 95%', 'trend-up')}
+      ${kpiCard('Productividad', prodA, 'unid / hr-hombre', '#6C63D6', '✔ Meta: 100', 'trend-up')}
+      ${kpiCard('Hrs/Hombre', fmt(a.hh), 'horas acumuladas', '#C07B1A', fmt(a.personal)+' personas-día')}
+    </div>
+
+    <p class="section-label">KPIs Principales — Mayo 2026 (mes en curso)</p>
+    <div class="kpi-strip">
+      ${kpiCard('Pedidas Odoo', fmt(m.pedidas), 'unidades', '#1B5FA8', 'parcial')}
+      ${kpiCard('Piquedas', fmt(m.piquedas), 'unidades', '#0E9E72', pct(m.piquedas,m.pedidas)+' sobre pedido')}
+      ${kpiCard('Armadas', fmt(m.armadas), 'unidades', '#6C63D6', pct(m.armadas,m.pedidas)+' sobre pedido')}
+      ${kpiCard('Efic. Armado', effM.toFixed(1)+'%', 'armadas / pedidas', '#C07B1A', '⚠ Meta: 95%', 'trend-down')}
+      ${kpiCard('Productividad', prodM, 'unid / hr-hombre', '#0E9E72', '✔ Meta: 100', 'trend-up')}
+      ${kpiCard('Hrs/Hombre', fmt(m.hh), 'horas acumuladas', '#C07B1A', fmt(m.personal)+' personas-día')}
+    </div>
+
+    <div class="charts-3" style="margin-top:8px">
+      <div class="chart-card">
+        <div class="chart-title">Unidades Totales por Mes</div>
+        <div class="chart-sub">Pedidas · Piquedas · Armadas</div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="legend-dot" style="background:#1B5FA8"></span>Pedidas Odoo</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#0E9E72"></span>Piquedas</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#6C63D6"></span>Armadas</span>
+        </div>
+        <div style="height:200px"><canvas id="c-resumen-bar"></canvas></div>
+      </div>
+      <div class="gender-card">
+        <div class="chart-title">Composición del Equipo</div>
+        <div class="chart-sub">Distribución por género</div>
+        <div class="gender-bar-wrap">
+          <div class="gender-seg gender-f">Mujeres 75%</div>
+          <div class="gender-seg gender-m">H 25%</div>
+        </div>
+        <div style="height:120px; margin-top:8px"><canvas id="c-donut"></canvas></div>
+        <div style="display:flex;gap:14px;margin-top:10px">
+          <span class="legend-item"><span class="legend-dot" style="background:#6C63D6"></span>Mujeres 75%</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#0E9E72"></span>Hombres 25%</span>
+        </div>
+      </div>
+    </div>
+
+    <p class="section-label">KPIs Operativos — Resumen de Estado</p>
+    <div class="table-card">
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>KPI</th><th>Abril 2026</th><th>Mayo 2026</th><th>Meta</th><th>Estado Abr</th><th>Estado May</th>
+          </tr></thead>
+          <tbody>
+            ${KPI_OPS.map(k=>`<tr>
+              <td class="label-col">${k.kpi}</td>
+              <td>${k.abr}</td><td>${k.may}</td><td>${k.meta}</td>
+              <td><span class="pill ${pillStatus(k.abr_v, k.meta_v, k.lower_better)}">
+                ${pillStatus(k.abr_v,k.meta_v,k.lower_better)==='pill-green'?'✔ Cumple':pillStatus(k.abr_v,k.meta_v,k.lower_better)==='pill-amber'?'⚠ Atención':'✗ No Cumple'}
+              </span></td>
+              <td><span class="pill ${pillStatus(k.may_v, k.meta_v, k.lower_better)}">
+                ${pillStatus(k.may_v,k.meta_v,k.lower_better)==='pill-green'?'✔ Cumple':pillStatus(k.may_v,k.meta_v,k.lower_better)==='pill-amber'?'⚠ Atención':'✗ No Cumple'}
+              </span></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>`;
+
+  mkBar('c-resumen-bar',
+    ['Abril 2026','Mayo 2026'],
+    [
+      { label:'Pedidas', data:[a.pedidas,m.pedidas], backgroundColor:'#1B5FA8' },
+      { label:'Piquedas', data:[a.piquedas,m.piquedas], backgroundColor:'#0E9E72' },
+      { label:'Armadas', data:[a.armadas,m.armadas], backgroundColor:'#6C63D6' },
+    ]
+  );
+  mkDoughnut('c-donut',['Mujeres','Hombres'],[75,25],['#6C63D6','#0E9E72']);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// VIEW: MONTH DETAIL
+// ══════════════════════════════════════════════════════════════════
+function renderMonth(month) {
+  const d = DATA[month];
+  const label = month==='abril' ? 'Abril 2026' : 'Mayo 2026';
+  const t = d.totales;
+  const effT = eff(t.armadas, t.pedidas);
+  const pikeT = eff(t.piquedas, t.pedidas);
+  const prodT = (t.armadas/t.hh).toFixed(1);
+  const diasSin = d.hh.filter(h=>h===0).length;
+  const diasOp  = d.hh.filter(h=>h>0).length;
+
+  const rows = d.dias.map((dia, i) => {
+    const ped=d.pedidas[i], piq=d.piquedas[i], arm=d.armadas[i];
+    const per=d.personal[i], hrs=d.hh[i];
+    const noOp = ped===0 && arm===0;
+    const effRow = noOp ? 0 : eff(arm, ped);
+    const pikeRow = noOp ? 0 : eff(piq, ped);
+    const prodRow = hrs>0 ? (arm/hrs).toFixed(1) : '—';
+    return `<tr>
+      <td style="font-weight:600">${dia}</td>
+      <td>${noOp?'—':fmt(ped)}</td>
+      <td>${noOp?'—':fmt(piq)}</td>
+      <td>${noOp?'—':fmt(arm)}</td>
+      <td>${per}</td><td>${hrs}</td>
+      <td>${noOp?'<span class="pill pill-gray">Sin op.</span>':`<span class="pill ${effPill(effRow)}">${effRow.toFixed(1)}%</span>`}</td>
+      <td>${noOp?'—':pikeRow.toFixed(1)+'%'}</td>
+      <td>${noOp?'—':prodRow}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('app').innerHTML = `
+  <div class="fade-in">
+    <p class="section-label">KPIs del Mes — ${label}</p>
+    <div class="kpi-strip">
+      ${kpiCard('Pedidas Odoo', fmt(t.pedidas), 'unidades', '#1B5FA8')}
+      ${kpiCard('Piquedas', fmt(t.piquedas), 'unidades', '#0E9E72', pct(t.piquedas,t.pedidas))}
+      ${kpiCard('Armadas', fmt(t.armadas), 'unidades', '#6C63D6', pct(t.armadas,t.pedidas))}
+      ${kpiCard('Efic. Armado', effT.toFixed(1)+'%', 'armadas/pedidas', effT>=95?'#0E9E72':'#C07B1A')}
+      ${kpiCard('Productividad', prodT, 'unid/hr-hombre', '#6C63D6')}
+      ${kpiCard('Días Operados', diasOp, 'días con operación', '#1B5FA8', diasSin+' días sin op.')}
+    </div>
+
+    <div class="charts-2" style="margin-top:8px">
+      <div class="chart-card">
+        <div class="chart-title">Unidades por Día — ${label}</div>
+        <div class="chart-sub">Pedidas · Piquedas · Armadas diario</div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="legend-dot" style="background:#1B5FA8"></span>Pedidas Odoo</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#0E9E72"></span>Piquedas</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#6C63D6"></span>Armadas</span>
+        </div>
+        <div style="height:220px"><canvas id="c-line"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Personal Utilizado por Día</div>
+        <div class="chart-sub">Número de operarios por jornada</div>
+        <div style="height:260px"><canvas id="c-personal"></canvas></div>
+      </div>
+    </div>
+
+    <div class="chart-card" style="margin-bottom:4px">
+      <div class="chart-title">Eficiencia de Armado por Día (%)</div>
+      <div class="chart-sub">Meta: 95% — Verde ≥95% · Ámbar ≥80% · Rojo &lt;80%</div>
+      <div style="height:160px"><canvas id="c-eff"></canvas></div>
+    </div>
+
+    <p class="section-label">Detalle Diario — ${label}</p>
+    <div class="table-card">
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>Fecha</th><th>Pedidas</th><th>Piquedas</th><th>Armadas</th>
+            <th>Personal</th><th>Hrs/H</th><th>Efic. Armado</th><th>Efic. Piqueo</th><th>Unid/Hr-H</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>`;
+
+  mkLine('c-line', d.dias, [
+    { label:'Pedidas Odoo', data:d.pedidas, borderColor:'#1B5FA8', backgroundColor:'rgba(27,95,168,.08)' },
+    { label:'Piquedas', data:d.piquedas, borderColor:'#0E9E72', backgroundColor:'rgba(14,158,114,.08)' },
+    { label:'Armadas', data:d.armadas, borderColor:'#6C63D6', backgroundColor:'rgba(108,99,214,.08)' },
+  ]);
+
+  mkBar('c-personal', d.dias, [
+    { label:'Personal', data:d.personal, backgroundColor:'#1B5FA8' }
+  ], { max:15 });
+
+  // Eficiencia bar with per-bar colors
+  const effVals = d.dias.map((_, i) => {
+    if(d.pedidas[i]===0 && d.armadas[i]===0) return null;
+    return +(eff(d.armadas[i], d.pedidas[i]).toFixed(1));
+  });
+  const effColors = effVals.map(v => v===null?'#DDE2EC':v>=95?'#0E9E72':v>=80?'#C07B1A':'#C0392B');
+  destroyChart('c-eff');
+  const ctxE = document.getElementById('c-eff');
+  if(ctxE) charts['c-eff'] = new Chart(ctxE, {
+    type:'bar',
+    data:{ labels:d.dias, datasets:[{ label:'Efic. Armado', data:effVals, backgroundColor:effColors, borderRadius:4, borderSkipped:false }] },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:ctx=>` ${ctx.parsed.y||0}%`}} },
+      scales:{
+        x:{ ticks:{font:{size:9},color:'#8695A9',autoSkip:true,maxTicksLimit:14}, grid:{display:false} },
+        y:{ min:0, max:110, ticks:{font:{size:10},color:'#8695A9',callback:v=>v+'%'}, grid:{color:'rgba(0,0,0,0.04)'} }
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════
+// VIEW: COMPARATIVO
+// ══════════════════════════════════════════════════════════════════
+function renderComparativo() {
+  const a = DATA.abril.totales, m = DATA.mayo.totales;
+  const rows = [
+    ['Unidades Pedidas Odoo', fmt(a.pedidas), fmt(m.pedidas), variacion(m.pedidas,a.pedidas,'pct')],
+    ['Unidades Piquedas',     fmt(a.piquedas),fmt(m.piquedas),variacion(m.piquedas,a.piquedas,'pct')],
+    ['Unidades Armadas',      fmt(a.armadas), fmt(m.armadas), variacion(m.armadas,a.armadas,'pct')],
+    ['Eficiencia Armado',     pct(a.armadas,a.pedidas), pct(m.armadas,m.pedidas), variacion(eff(m.armadas,m.pedidas),eff(a.armadas,a.pedidas),'pp')],
+    ['Eficiencia Piqueo',     pct(a.piquedas,a.pedidas), pct(m.piquedas,m.pedidas), variacion(eff(m.piquedas,m.pedidas),eff(a.piquedas,a.pedidas),'pp')],
+    ['Personal total (pers-día)', fmt(a.personal), fmt(m.personal), variacion(m.personal,a.personal,'pct')],
+    ['Horas/Hombre acumuladas',   fmt(a.hh), fmt(m.hh), variacion(m.hh,a.hh,'pct')],
+    ['Productividad (unid/hr-h)', (a.armadas/a.hh).toFixed(1), (m.armadas/m.hh).toFixed(1), variacion(m.armadas/m.hh, a.armadas/a.hh,'pct')],
+  ].map(([label, av, mv, vr]) => `<tr>
+    <td class="label-col">${label}</td>
+    <td>${av}</td><td>${mv} <small style="color:#8695A9">(parcial)</small></td><td>${vr}</td>
+  </tr>`).join('');
+
+  document.getElementById('app').innerHTML = `
+  <div class="fade-in">
+    <p class="section-label">Comparativo Mensual — Abril vs Mayo 2026</p>
+    <div class="charts-2">
+      <div class="chart-card">
+        <div class="chart-title">Unidades por Mes</div>
+        <div class="chart-sub">Pedidas · Piquedas · Armadas</div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="legend-dot" style="background:#1B5FA8"></span>Pedidas</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#0E9E72"></span>Piquedas</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#6C63D6"></span>Armadas</span>
+        </div>
+        <div style="height:220px"><canvas id="c-comp-bar"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Eficiencia Operativa (%)</div>
+        <div class="chart-sub">Armado y piqueo comparado</div>
+        <div style="height:220px"><canvas id="c-comp-eff"></canvas></div>
+      </div>
+    </div>
+
+    <p class="section-label">Tabla Comparativa de Indicadores</p>
+    <div class="table-card">
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Indicador</th><th>Abril 2026</th><th>Mayo 2026</th><th>Variación</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>`;
+
+  mkBar('c-comp-bar',
+    ['Abril 2026','Mayo 2026'],
+    [
+      { label:'Pedidas', data:[a.pedidas,m.pedidas], backgroundColor:'#1B5FA8' },
+      { label:'Piquedas', data:[a.piquedas,m.piquedas], backgroundColor:'#0E9E72' },
+      { label:'Armadas', data:[a.armadas,m.armadas], backgroundColor:'#6C63D6' },
+    ]
+  );
+
+  mkBar('c-comp-eff',
+    ['Efic. Armado','Efic. Piqueo'],
+    [
+      { label:'Abril 2026', data:[+eff(a.armadas,a.pedidas).toFixed(1), +eff(a.piquedas,a.pedidas).toFixed(1)], backgroundColor:'#1B5FA8' },
+      { label:'Mayo 2026',  data:[+eff(m.armadas,m.pedidas).toFixed(1), +eff(m.piquedas,m.pedidas).toFixed(1)], backgroundColor:'#C07B1A' },
+    ],
+    { pct:true }
+  );
+}
+
+function variacion(curr, prev, type) {
+  if(!prev) return '—';
+  const delta = curr - prev;
+  const pctD = ((delta/prev)*100).toFixed(1);
+  const isPos = delta >= 0;
+  const cls = isPos ? 'trend-up' : 'trend-down';
+  const sign = isPos ? '+' : '';
+  if(type==='pp') return `<span class="${cls}">${sign}${delta.toFixed(1)} pp</span>`;
+  return `<span class="${cls}">${sign}${pctD}%</span>`;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// VIEW: KPIs
+// ══════════════════════════════════════════════════════════════════
+function renderKPIs() {
+  document.getElementById('app').innerHTML = `
+  <div class="fade-in">
+    <p class="section-label">KPIs Operativos — Tabla de Seguimiento Mensual</p>
+    <div class="table-card" style="margin-bottom:16px">
+      <div class="table-header">
+        <div>
+          <div class="chart-title">Indicadores Clave de Desempeño</div>
+          <div class="chart-sub">Sustituir celdas marcadas con datos reales obtenidos día a día</div>
+        </div>
+        <span class="pill pill-amber">⚠ Algunos datos son proyectados</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>KPI</th><th>Abr-26</th><th>May-26</th>
+            <th>Jun-26</th><th>Jul-26</th><th>Meta</th>
+            <th>Estado Abr</th><th>Estado May</th>
+          </tr></thead>
+          <tbody>
+            ${KPI_OPS.map(k=>`<tr>
+              <td class="label-col">${k.kpi}</td>
+              <td>${k.abr}</td>
+              <td>${k.may}</td>
+              <td style="background:#FDF2DC;color:#C07B1A;font-weight:600">— llenar</td>
+              <td style="background:#FDF2DC;color:#C07B1A;font-weight:600">— llenar</td>
+              <td><strong>${k.meta}</strong></td>
+              <td><span class="pill ${pillStatus(k.abr_v,k.meta_v,k.lower_better)}">${statusText(pillStatus(k.abr_v,k.meta_v,k.lower_better))}</span></td>
+              <td><span class="pill ${pillStatus(k.may_v,k.meta_v,k.lower_better)}">${statusText(pillStatus(k.may_v,k.meta_v,k.lower_better))}</span></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="section-label">Visualización de KPIs vs Meta</p>
+    <div class="charts-2">
+      <div class="chart-card">
+        <div class="chart-title">KPIs de Volumen — Cumplimiento (%)</div>
+        <div class="chart-sub">Abril 2026 · vs Meta</div>
+        <div style="height:240px"><canvas id="c-kpi-bar"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Evolución de Eficiencia de Armado</div>
+        <div class="chart-sub">Abril vs Mayo · Línea de meta 95%</div>
+        <div style="height:240px"><canvas id="c-kpi-trend"></canvas></div>
+      </div>
+    </div>
+  </div>`;
+
+  const kpiLabels = ['Efic. Armado','Efic. Piqueo','Ped. a Tiempo','Error Armado*','Rotación*','Ausentismo*'];
+  const kpiAbr   = [99.4, 94.9, 96.2, 99.4, 95.0, 96.8];  // inverted for lower-better
+  const kpiMetas = [95,   98,   95,   99.0, 92.0, 95.0];
+
+  mkBar('c-kpi-bar', kpiLabels,
+    [
+      { label:'Abril 2026', data:kpiAbr, backgroundColor:'#1B5FA8' },
+      { label:'Meta',       data:kpiMetas, backgroundColor:'rgba(192,123,26,.25)', borderColor:'#C07B1A', borderWidth:1 },
+    ],
+    { pct:true }
+  );
+
+  destroyChart('c-kpi-trend');
+  const ctxT = document.getElementById('c-kpi-trend');
+  if(ctxT) charts['c-kpi-trend'] = new Chart(ctxT, {
+    type:'line',
+    data:{
+      labels:['Abril 2026','Mayo 2026'],
+      datasets:[
+        { label:'Efic. Armado', data:[99.4,88.4], borderColor:'#1B5FA8', backgroundColor:'rgba(27,95,168,.1)', fill:true, tension:.3, pointRadius:5, borderWidth:2.5 },
+        { label:'Efic. Piqueo', data:[94.9,91.5], borderColor:'#0E9E72', backgroundColor:'rgba(14,158,114,.1)', fill:true, tension:.3, pointRadius:5, borderWidth:2.5 },
+        { label:'Meta 95%', data:[95,95], borderColor:'#C0392B', borderDash:[6,4], borderWidth:1.5, pointRadius:0, fill:false },
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:true,position:'bottom',labels:{font:{size:10},boxWidth:10}} },
+      scales:{
+        x:{ ticks:{font:{size:11}}, grid:{display:false} },
+        y:{ min:80, max:105, ticks:{callback:v=>v+'%', font:{size:10}, color:'#8695A9'}, grid:{color:'rgba(0,0,0,0.04)'} }
+      }
+    }
+  });
+}
+
+function statusText(cls) {
+  if(cls==='pill-green') return '✔ Cumple';
+  if(cls==='pill-amber') return '⚠ Atención';
+  return '✗ No Cumple';
+}
+
+// ══════════════════════════════════════════════════════════════════
+// KPI CARD
+// ══════════════════════════════════════════════════════════════════
+function kpiCard(label, value, unit, accentColor, sub='', trendClass='') {
+  return `<div class="kpi-card">
+    <div class="kpi-accent" style="background:${accentColor}"></div>
+    <div class="kpi-label">${label}</div>
+    <div class="kpi-value">${value}</div>
+    <div class="kpi-sub">${unit}</div>
+    ${sub ? `<div class="kpi-trend ${trendClass}">${sub}</div>` : ''}
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// ROUTER
+// ══════════════════════════════════════════════════════════════════
+let currentView = 'resumen';
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('onclick').includes(`'${view}'`));
+  });
+  Object.keys(charts).forEach(id => { if(charts[id]) { charts[id].destroy(); delete charts[id]; } });
+  if(view==='resumen')      renderResumen();
+  else if(view==='abril')   renderMonth('abril');
+  else if(view==='mayo')    renderMonth('mayo');
+  else if(view==='comparativo') renderComparativo();
+  else if(view==='kpis')    renderKPIs();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────
+switchView('resumen');
+</script>
+</body>
+</html>
